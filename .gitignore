@@ -1,0 +1,22 @@
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 环境变量（含 API Key）
+.env
+
+# 数据文件（太大，不应上传）
+*.csv
+*.pkl
+*.pth
+
+# IDE 配置
+.vscode/
+.idea/
+
+# 临时测试文件
+test_*.py
+test_*.txt
+diagnose_*.py
+task_progress.md
