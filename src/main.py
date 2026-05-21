@@ -17,12 +17,13 @@ from src.train import train_model, predict_today
 
 
 
-def run_pipeline(skip_fetch=False):
+def run_pipeline(skip_fetch=False, skip_sentiment=False):
     """
     运行完整的量化预测流水线
     
     参数:
         skip_fetch: 是否跳过数据获取步骤（如果已有CSV文件可设为True）
+        skip_sentiment: 是否跳过DeepSeek新闻情绪分析（避免卡在API调用上）
     """
     print("=" * 60)
     print("     电力ETF (159611) 量化预测系统 v3.0")
@@ -51,7 +52,7 @@ def run_pipeline(skip_fetch=False):
     
     # ================== 第二步：特征工程 ==================
     print("\n【第二步】执行特征工程...")
-    processed_df = create_features()
+    processed_df = create_features(use_real_sentiment=(not skip_sentiment))
     if processed_df is None:
         print("特征工程失败，终止运行")
         return
@@ -108,8 +109,8 @@ if __name__ == "__main__":
     csv_path = "159611_电力ETF广发_K线数据.csv"
     if not os.path.exists(csv_path):
         print(f"K线数据文件不存在，尝试获取数据...")
-        run_pipeline(skip_fetch=False)
+        run_pipeline(skip_fetch=False, skip_sentiment=True)
     else:
-        run_pipeline(skip_fetch=True)
+        run_pipeline(skip_fetch=True, skip_sentiment=True)
 
 

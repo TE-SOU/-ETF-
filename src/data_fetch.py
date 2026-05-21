@@ -59,8 +59,8 @@ def get_etf_kline(symbol: str = "159611",
     if end_date is None:
         end_date = datetime.now().strftime("%Y%m%d")
     if start_date is None:
-        # 从去年4月1日开始（约13个月，覆盖完整的一年四季）
-        start_date = (datetime(datetime.now().year - 1, 4, 1)).strftime("%Y%m%d")
+        # 从2023年1月1日开始（用户要求覆盖2023至今全部数据）
+        start_date = "20230101"
 
     print(f"正在获取 {symbol}（{name}）的 {period} K线数据...")
     print(f"时间范围: {start_date} ~ {end_date}")
@@ -71,10 +71,6 @@ def get_etf_kline(symbol: str = "159611",
         market = "sh"
     else:
         market = "sz"
-    
-    # 腾讯 API 日期格式：YYYY-MM-DD
-    start_fmt = f"{start_date[:4]}-{start_date[4:6]}-{start_date[6:8]}"
-    end_fmt = f"{end_date[:4]}-{end_date[4:6]}-{end_date[6:8]}"
     
     # 分段请求：腾讯 API 单次最多返回约 101 条
     # 按季度分段获取，确保覆盖整个时间范围

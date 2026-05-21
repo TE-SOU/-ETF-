@@ -64,22 +64,46 @@ def fetch_power_news(symbol: str = "159611", days: int = 90) -> pd.DataFrame:
         return pd.DataFrame()
 
 
-def get_daily_news_sentiment(symbol: str = "159611", days: int = 90) -> pd.DataFrame:
+def get_daily_news_sentiment(symbol: str = "159611", days: int = 90, max_news: int = 20) -> pd.DataFrame:
     """
     获取每日新闻并聚合（按天计算平均情绪得分）
     返回: DataFrame 包含 [日期, 新闻条数, 情绪得分]
+    
+    参数:
+        symbol: ETF代码
+        days: 获取最近多少天的新闻
+        max_news: 最多分析多少条新闻（避免卡在DeepSeek API调用上）
     """
     from src.llm_analyzer import analyze_news_sentiment
+    
+    print(f"\n[安全措施] DeepSeek API 调用最多分析 {max_news} 条新闻，每条超时15秒")
+    import time
+    start_time = time.time()
     
     df = fetch_power_news(symbol=symbol, days=days)
     
     if df.empty:
         return pd.DataFrame()
     
+    # 限制新闻条数，避免 DeepSeek API 调用过多导致卡死
+    if len(df) > max_news:
+        print(f"新闻总数 {len(df)} 条，限制分析最近 {max_news} 条")
+        df = df.tail(max_news).copy()
+    
     # 对每条新闻调用 DeepSeek 分析情绪
     print("\n正在调用 DeepSeek API 分析新闻情绪...")
     scores = []
+    total_elapsed = 0
     for i, row in df.iterrows():
+        # 检查总耗时是否超过阈值（5分钟）
+        elapsed = time.time() - start_time
+        if elapsed > 300:
+            print(f"  ⚠️ 总耗时已超过5分钟 ({elapsed:.0f}s)，提前终止剩余分析，使用已分析的 {i}/{len(df)} 条")
+            # 用已分析的新闻继续，剩余用中性值填充
+            remaining = len(df) - i
+            scores.extend([0.0] * remaining)
+            break
+        
         # 优先用标题，如果标题太短则结合内容
         text = row['标题']
         if len(text) < 10 and pd.notna(row.get('内容')):

@@ -48,7 +48,8 @@ def get_coal_index(start_date: str = None, end_date: str = None) -> pd.DataFrame
     if end_date is None:
         end_date = datetime.now().strftime("%Y%m%d")
     if start_date is None:
-        start_date = (datetime(datetime.now().year - 1, 4, 1)).strftime("%Y%m%d")
+        # 从2023年1月1日开始，与ETF数据同步
+        start_date = "20230101"
     
     print(f"正在获取中证煤炭指数（000820）数据...")
     print(f"时间范围: {start_date} ~ {end_date}")

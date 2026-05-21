@@ -78,9 +78,9 @@ def analyze_news_sentiment(news_title: str) -> float:
         # 确保得分在 [-1, 1] 范围内
         score = max(-1.0, min(1.0, score))
         return score
-    except ValueError:
-        # AI 返回了非数字内容
-        print(f"API 返回格式异常: '{score_str}'，返回 0.0")
+    except (ValueError, TypeError, KeyError) as e:
+        # AI 返回了非数字内容或 JSON 解析错误
+        print(f"API 返回格式异常 ({e})，返回 0.0")
         return 0.0
     except Exception as e:
         # 如果调用失败，默认返回中性分 0.0，保证程序不崩溃

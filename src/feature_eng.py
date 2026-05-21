@@ -3,6 +3,7 @@
 读取历史 K 线，计算丰富的技术指标并生成标签
 使用 DeepSeek API 分析新闻情绪作为真实情绪特征
 """
+import os
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
@@ -99,9 +100,26 @@ def create_features(csv_path="159611_电力ETF广发_K线数据.csv",
     # ================== 11. LLM情绪得分（真实 DeepSeek API） ==================
     if use_real_sentiment:
         try:
-            from src.news_fetcher import get_daily_news_sentiment
-            print("\n正在通过 DeepSeek API 获取真实新闻情绪数据...")
-            sentiment_df = get_daily_news_sentiment(symbol="159611", days=90)
+            # 先检查是否有缓存的情绪数据
+            sentiment_csv = "news_sentiment.csv"
+            if os.path.exists(sentiment_csv):
+                print(f"\n发现缓存的情绪数据文件 {sentiment_csv}，尝试直接加载...")
+                cached_sentiment = pd.read_csv(sentiment_csv)
+                cached_sentiment['日期'] = pd.to_datetime(cached_sentiment['日期'])
+                # 检查缓存是否及时（最近7天内有数据）
+                latest_cache_date = cached_sentiment['日期'].max()
+                days_since_cache = (datetime.now() - latest_cache_date).days
+                if days_since_cache <= 7:
+                    print(f"情绪数据缓存有效（最近更新: {latest_cache_date.date()}），直接复用")
+                    sentiment_df = cached_sentiment
+                else:
+                    print(f"情绪数据缓存已过期（{days_since_cache}天前），重新获取...")
+                    from src.news_fetcher import get_daily_news_sentiment
+                    sentiment_df = get_daily_news_sentiment(symbol="159611", days=90)
+            else:
+                from src.news_fetcher import get_daily_news_sentiment
+                print("\n正在通过 DeepSeek API 获取真实新闻情绪数据...")
+                sentiment_df = get_daily_news_sentiment(symbol="159611", days=90)
             
             if not sentiment_df.empty:
                 # 将情绪得分合并到K线数据中（按日期匹配）

@@ -84,7 +84,7 @@ class MarketPredictor(nn.Module):
 
 
 
-def train_one_model(X_train, y_train, input_dim, epochs=300):
+def train_one_model(X_train, y_train, input_dim, epochs=200, training_type="walk_forward"):
     """训练单个模型（带早停和类别权重），返回训练好的模型"""
     model = MarketPredictor(input_dim=input_dim)
     
@@ -96,7 +96,7 @@ def train_one_model(X_train, y_train, input_dim, epochs=300):
     
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=5e-4)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-        optimizer, mode='min', factor=0.5, patience=20
+        optimizer, mode='min', factor=0.5, patience=15
     )
 
     
@@ -105,7 +105,11 @@ def train_one_model(X_train, y_train, input_dim, epochs=300):
     
     best_loss = float('inf')
     patience_counter = 0
-    max_patience = 50
+    # walk_forward 时减少epoch和早停耐心值，加快速度
+    if training_type == "walk_forward":
+        max_patience = 25
+    else:
+        max_patience = 50
     
     for epoch in range(epochs):
         model.train()
@@ -137,7 +141,7 @@ def train_one_model(X_train, y_train, input_dim, epochs=300):
         else:
             patience_counter += 1
         
-        if patience_counter >= max_patience and epoch > 100:
+        if patience_counter >= max_patience and epoch > (50 if training_type == "walk_forward" else 100):
             break
     
     model.load_state_dict(torch.load("power_market_model_best.pth", weights_only=True))
